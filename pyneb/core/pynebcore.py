@@ -1990,6 +1990,8 @@ class Atom(object):
                       (product = True, default case) or on those resulting from combining 
                       the i-th value of tem with the i-th value of den (product = False).
                       If product = False, then tem and den must be the same size.
+                      If product = True, tem must be 1-D; use product = False for 2-D grids
+                      (e.g. from np.meshgrid).
                       
         **Usage:**
             
@@ -2024,6 +2026,11 @@ class Atom(object):
         else:
             n_level = NLevels
         if product:
+            if np.sum(np.asarray(tem.shape) > 1) > 1:
+                self.log_.error('With product=True, tem must be 1-D (got shape {}). '
+                                'Use product=False to evaluate 2-D grids (e.g. from np.meshgrid) '
+                                'element-wise.'.format(tem.shape), calling=self.calling)
+            tem = tem.ravel() if tem.ndim > 1 else tem
             n_tem = tem.size
             n_den = den.size
             tem_ones = np.ones(n_tem)
@@ -2263,6 +2270,7 @@ class Atom(object):
                         ignored otherwise. It can also be a blend label.
             product:  Boolean. If True (default), all the combination of (tem, den) are used. 
                          If False, tem and den must have the same size and are joined.
+                         If True, tem must be 1-D; use product=False for 2-D grids (e.g. from np.meshgrid).
                          
         **Usage:**      
             

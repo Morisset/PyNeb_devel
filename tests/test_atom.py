@@ -191,6 +191,17 @@ class TestGetPopulations:
         pop = O3.getPopulations(tems, dens, product=False)
         assert np.allclose(pop.sum(axis=0), 1.0)
 
+    def test_product_true_2d_tem_raises(self, O3):
+        TT, NN = np.meshgrid([8e3, 1e4, 1.2e4], [1e2, 1e3, 3e3, 1e4])
+        with pytest.raises(pn.utils.logging.PyNebError, match='product=False'):
+            O3.getPopulations(TT, NN)
+
+    def test_product_true_column_tem(self, O3):
+        tems = np.array([8e3, 1e4, 1.5e4])
+        dens = np.array([1e2, 1e3])
+        pop = O3.getPopulations(tems[:, None], dens)
+        assert np.allclose(pop, O3.getPopulations(tems, dens))
+
 
 # ---------------------------------------------------------------------------
 # F — Emissivity
@@ -247,6 +258,19 @@ class TestGetEmissivity:
         em = O3.getEmissivity(tems, dens, wave=5007, product=False)
         assert em.shape == (3,)
         assert np.all(em > 0)
+
+    def test_meshgrid_product_true_raises(self, O3):
+        TT, NN = np.meshgrid([8e3, 1e4, 1.2e4], [1e2, 1e3, 3e3, 1e4])
+        with pytest.raises(pn.utils.logging.PyNebError, match='product=False'):
+            O3.getEmissivity(TT, NN, wave=5007)
+
+    def test_meshgrid_product_false_matches_1d_product(self, O3):
+        tems = np.array([8e3, 1e4, 1.2e4])
+        dens = np.array([1e2, 1e3, 3e3, 1e4])
+        TT, NN = np.meshgrid(tems, dens)
+        em_grid = O3.getEmissivity(TT, NN, wave=5007, product=False)
+        em_prod = O3.getEmissivity(tems, dens, wave=5007)
+        assert np.allclose(em_grid, em_prod.T)
 
     def test_4363_increases_with_temperature(self, O3):
         tems = np.array([5e3, 1e4, 2e4])
