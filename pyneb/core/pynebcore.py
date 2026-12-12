@@ -3702,16 +3702,11 @@ class RecAtom(object):
             data = data[data['case'] == self.case]
             labels = np.array(['{:.2f}'.format(lamb) for lamb in data['lamb']])
             def emis_func(label, temp, dens):
-                if np.ndim(temp) == 0:
-                    temp = np.array([temp], dtype=float)
-                    single = True
-                else:
-                    temp = np.array(temp, dtype=float)
-                    single = False
-                if np.ndim(dens) == 0:
-                    dens = np.array([dens], dtype=float)
-                else:
-                    dens = np.array(dens, dtype=float)
+                single = (np.ndim(temp) == 0) and (np.ndim(dens) == 0)
+                # tem and den may have different shapes (e.g. an array of tem
+                # with a single den): broadcast them so the masks below match.
+                temp, dens = np.broadcast_arrays(np.atleast_1d(np.asarray(temp, dtype=float)),
+                                                 np.atleast_1d(np.asarray(dens, dtype=float)))
                 mask2 = (labels == label) & (data['dens'] == 2)
                 mask3 = (labels == label) & (data['dens'] == 3)
                 mask4 = (labels == label) & (data['dens'] == 4)
