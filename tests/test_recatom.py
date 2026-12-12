@@ -106,6 +106,44 @@ class TestRecAtomGetEmissivity:
         assert variation < 0.01  # < 1% variation
 
 
+@pytest.fixture(scope='module')
+def N2r():
+    return pn.RecAtom('N', 2)
+
+
+class TestN2FSL11ArrayInputs:
+    """N II (n_ii_rec_FSL11.func): tem and den of different sizes (issue #4)."""
+
+    def test_array_tem_scalar_den(self, N2r):
+        tems = [1e3, 1e4]
+        em = N2r.getEmissivity(tems, 1e4, label='4041.31')
+        assert em.shape == (2,)
+        expected = [N2r.getEmissivity(t, 1e4, label='4041.31') for t in tems]
+        assert em == pytest.approx(expected, rel=1e-12)
+
+    def test_scalar_tem_array_den(self, N2r):
+        dens = [1e2, 1e3, 1e5]
+        em = N2r.getEmissivity(1e4, dens, label='4041.31')
+        assert em.shape == (3,)
+        expected = [N2r.getEmissivity(1e4, d, label='4041.31') for d in dens]
+        assert em == pytest.approx(expected, rel=1e-12)
+
+    def test_product_grid(self, N2r):
+        tems = [1e3, 1e4]
+        dens = [1e2, 1e3, 1e5]
+        em = N2r.getEmissivity(tems, dens, label='4041.31')
+        assert em.shape == (2, 3)
+        for i, t in enumerate(tems):
+            for j, d in enumerate(dens):
+                assert em[i, j] == pytest.approx(
+                    N2r.getEmissivity(t, d, label='4041.31'), rel=1e-12)
+
+    def test_scalar_inputs_return_scalar(self, N2r):
+        em = N2r.getEmissivity(1e4, 1e4, label='4041.31')
+        assert np.ndim(em) == 0
+        assert em > 0
+
+
 # ---------------------------------------------------------------------------
 # D — Module-level getRecEmissivity helper
 # ---------------------------------------------------------------------------
